@@ -17,3 +17,7 @@ Banco de dados pessoal de bens: imóveis, veículos, contas e evolução do patr
 ## Regras para trabalhar aqui
 - Português do Brasil em tudo. Poucos cliques, pouco texto, ícones grandes. Não mudar o visual sem o Fausto pedir.
 - Nunca gravar chave secreta, senha ou token no código.
+
+
+## Versão nova
+A cada mudança no `index.html`, troque a data em `<meta name="app-version" content="...">`. É ela que faz aparecer a faixa "Nova versão · Atualizar" no iPhone.

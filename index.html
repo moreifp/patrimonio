@@ -216,6 +216,7 @@
   .ia-btns button{flex:1;font-size:17px;padding:14px;border-radius:12px;}
   .ia-msg{font-size:14px;color:var(--cream-dim);}
 </style>
+<meta name="app-version" content="2026-12-03T17:30Z">
 </head>
 <body>
 <div id="lockScreen">
@@ -2255,6 +2256,83 @@ window.FIREBASE_CONFIG={
       depoisDoLogin();
     }
   });
+})();
+</script>
+<!-- Aviso de versão nova (igual em todos os apps do Fausto).
+     A página leva <meta name="app-version">; a cada publicação a marca muda.
+     Ao abrir, ao voltar para a tela e a cada 5 min a página relê a si mesma no servidor (sem cache)
+     e, se a marca for outra, mostra a faixa "Nova versão · Atualizar". -->
+<script>
+(function () {
+  var FLAG = "app_atualizou";
+  function marcaAtual() {
+    var m = document.querySelector('meta[name="app-version"]');
+    return m ? m.getAttribute("content") : "";
+  }
+  function faixa(html) {
+    var velha = document.getElementById("aviso-versao-nova");
+    if (velha) velha.remove();
+    var d = document.createElement("div");
+    d.id = "aviso-versao-nova";
+    d.setAttribute("role", "status");
+    d.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:2147483000;background:#0d1a2d;color:#fff;" +
+      "padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;box-shadow:0 4px 16px rgba(0,0,0,.25);" +
+      "font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;gap:12px;min-height:48px";
+    d.innerHTML = html;
+    document.body.appendChild(d);
+    return d;
+  }
+  function atualizar() {
+    try { sessionStorage.setItem(FLAG, "1"); } catch (e) {}
+    var u = new URL(location.href);
+    u.searchParams.set("v", String(Date.now()));
+    location.replace(u.toString());
+  }
+  function mostrarNova() {
+    if (document.getElementById("aviso-versao-nova")) return;
+    var d = faixa('<span aria-hidden="true" style="font-size:28px;line-height:1">⟳</span>' +
+      '<span style="flex:1;font-size:18px;font-weight:600">Nova versão</span>' +
+      '<button type="button" style="height:52px;padding:0 22px;border-radius:16px;border:none;background:#fff;' +
+      'color:#0d1a2d;font-size:18px;font-weight:700;cursor:pointer">Atualizar</button>');
+    var b = d.querySelector("button");
+    b.onclick = function () { b.textContent = "Atualizando…"; b.disabled = true; atualizar(); };
+  }
+  function conferir() {
+    var minha = marcaAtual();
+    if (!minha || document.visibilityState === "hidden") return;
+    var u = new URL(location.href);
+    u.searchParams.set("t", String(Date.now()));
+    fetch(u.toString(), { cache: "no-store", credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (t) {
+        var m = /<meta\s+name="app-version"\s+content="([^"]*)"/i.exec(t || "");
+        if (m && m[1] && m[1] !== minha) mostrarNova();
+      })
+      .catch(function () {});
+  }
+  function iniciar() {
+    try {
+      if (sessionStorage.getItem(FLAG) === "1") {
+        sessionStorage.removeItem(FLAG);
+        var ok = faixa('<span aria-hidden="true" style="font-size:26px">✓</span>' +
+          '<span style="font-size:18px;font-weight:600">App atualizado</span>');
+        setTimeout(function () { ok.remove(); }, 3500);
+      }
+      var u = new URL(location.href);
+      if (u.searchParams.has("v")) {
+        u.searchParams.delete("v");
+        history.replaceState(history.state, "", u.toString());
+      }
+    } catch (e) {}
+    conferir();
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") conferir();
+    });
+    window.addEventListener("focus", conferir);
+    setInterval(conferir, 5 * 60 * 1000);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
 })();
 </script>
 </body>
